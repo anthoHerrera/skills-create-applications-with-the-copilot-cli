@@ -1,18 +1,43 @@
 #!/usr/bin/env node
 'use strict';
 
-// Supported operations: addition (+), subtraction (-), multiplication (*), and division (/).
+function toFiniteNumber(value) {
+  const number = Number(value);
+  if (!String(value).trim() || !Number.isFinite(number)) {
+    throw new Error(`Invalid number: ${value}`);
+  }
+  return number;
+}
+
+function modulo(a, b) {
+  const dividend = toFiniteNumber(a);
+  const divisor = toFiniteNumber(b);
+  if (divisor === 0) {
+    throw new Error('Cannot modulo by zero.');
+  }
+  return dividend % divisor;
+}
+
+function power(base, exponent) {
+  return toFiniteNumber(base) ** toFiniteNumber(exponent);
+}
+
+function squareRoot(n) {
+  const number = toFiniteNumber(n);
+  if (number < 0) {
+    throw new Error('Cannot calculate the square root of a negative number.');
+  }
+  return Math.sqrt(number);
+}
+
+// Supported binary operators: addition (+), subtraction (-), multiplication (*),
+// division (/), modulo (%), and exponentiation (^ or **). Use sqrt as a unary operator.
 function calculate(left, operator, right) {
-  const firstNumber = Number(left);
-  const secondNumber = Number(right);
-
-  if (!String(left).trim() || !Number.isFinite(firstNumber)) {
-    throw new Error(`Invalid number: ${left}`);
+  const firstNumber = toFiniteNumber(left);
+  if (operator === 'sqrt') {
+    return squareRoot(firstNumber);
   }
-
-  if (!String(right).trim() || !Number.isFinite(secondNumber)) {
-    throw new Error(`Invalid number: ${right}`);
-  }
+  const secondNumber = toFiniteNumber(right);
 
   switch (operator) {
     case '+':
@@ -26,14 +51,29 @@ function calculate(left, operator, right) {
         throw new Error('Cannot divide by zero.');
       }
       return firstNumber / secondNumber;
+    case '%':
+      return modulo(firstNumber, secondNumber);
+    case '^':
+    case '**':
+      return power(firstNumber, secondNumber);
     default:
       throw new Error(`Unsupported operator: ${operator}`);
   }
 }
 
 function main(args) {
+  if (args.length === 2 && args[0] === 'sqrt') {
+    try {
+      console.log(calculate(args[1], 'sqrt'));
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
+    return;
+  }
+
   if (args.length !== 3) {
-    console.error('Usage: node src/calculator.js <number> <operator> <number>');
+    console.error('Usage: node src/calculator.js <number> <operator> <number> | node src/calculator.js sqrt <number>');
     process.exitCode = 1;
     return;
   }
@@ -50,4 +90,4 @@ if (require.main === module) {
   main(process.argv.slice(2));
 }
 
-module.exports = { calculate };
+module.exports = { calculate, modulo, power, squareRoot };

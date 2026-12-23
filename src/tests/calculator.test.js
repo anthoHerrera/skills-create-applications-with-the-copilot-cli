@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const { describe, test } = require('node:test');
 const path = require('node:path');
-const { calculate } = require('../calculator');
+const { calculate, modulo, power, squareRoot } = require('../calculator');
 
 const calculatorPath = path.join(__dirname, '..', 'calculator.js');
 
@@ -23,6 +23,23 @@ describe('calculate', () => {
 
   test('divides the example values from the image', () => {
     assert.equal(calculate('20', '/', '5'), 4);
+  });
+
+  test('supports modulo, power, and square root operations', () => {
+    assert.equal(calculate('5', '%', '2'), 1);
+    assert.equal(calculate('2', '^', '3'), 8);
+    assert.equal(calculate('16', 'sqrt'), 4);
+  });
+
+  test('handles new-operation edge cases', () => {
+    assert.equal(calculate('-5', '%', '2'), -1);
+    assert.equal(calculate('5', '^', '0'), 1);
+    assert.equal(calculate('2', '^', '-2'), 0.25);
+    assert.equal(calculate('0', 'sqrt'), 0);
+
+    assert.throws(() => calculate('-1', 'sqrt'), {
+      message: 'Cannot calculate the square root of a negative number.',
+    });
   });
 
   test('handles decimal and negative operands', () => {
@@ -44,9 +61,27 @@ describe('calculate', () => {
     });
   });
 
+  test('rejects modulo by zero and square roots of negative numbers', () => {
+    assert.throws(() => modulo(10, 0), {
+      message: 'Cannot modulo by zero.',
+    });
+    assert.throws(() => squareRoot(-1), {
+      message: 'Cannot calculate the square root of a negative number.',
+    });
+    assert.throws(() => calculate('10', '%', '0'), {
+      message: 'Cannot modulo by zero.',
+    });
+  });
+
+  test('exposes functions that accept numeric strings', () => {
+    assert.equal(modulo('10', '4'), 2);
+    assert.equal(power('3', '2'), 9);
+    assert.equal(squareRoot('16'), 4);
+  });
+
   test('rejects unsupported operators', () => {
-    assert.throws(() => calculate('2', '%', '3'), {
-      message: 'Unsupported operator: %',
+    assert.throws(() => calculate('2', '@', '3'), {
+      message: 'Unsupported operator: @',
     });
   });
 
@@ -70,6 +105,16 @@ describe('calculator CLI', () => {
 
     assert.equal(result.status, 0);
     assert.equal(result.stdout, '90\n');
+    assert.equal(result.stderr, '');
+  });
+
+  test('prints a result for a square root operation', () => {
+    const result = spawnSync(process.execPath, [calculatorPath, 'sqrt', '25'], {
+      encoding: 'utf8',
+    });
+
+    assert.equal(result.status, 0);
+    assert.equal(result.stdout, '5\n');
     assert.equal(result.stderr, '');
   });
 
